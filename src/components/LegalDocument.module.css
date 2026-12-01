@@ -42,14 +42,11 @@
   padding: 0.5rem 0.75rem;
   border-inline-start: 2px solid var(--border);
   color: var(--secondary);
-  text-decoration: underline;
-  text-underline-offset: 0.22em;
-  text-decoration-skip-ink: none;
+  text-decoration: none;
 }
 .contents a:is(:hover, :focus-visible, [aria-current="location"]) {
   color: var(--foreground);
   border-color: var(--foreground);
-  text-decoration-thickness: 2px;
 }
 .mobileContents { display: none; }
 .document h2 { scroll-margin-top: 1.5rem; }
@@ -131,6 +128,16 @@
 
 .document a:hover {
   text-decoration-thickness: 2px;
+}
+
+.document .back,
+.document .mobileContents a {
+  text-decoration: none;
+}
+
+.document .back:hover,
+.document .mobileContents a:hover {
+  opacity: 0.7;
 }
 
 .back {
