@@ -26,10 +26,12 @@ describe("shared site details and static documents", () => {
     }
     expect(outputs["legal/privacy-policy.md"]).toContain("mailto:alex_river@example.com");
     expect(outputs["legal/privacy-policy.md"]).not.toContain(SITE.email);
-    // Personal settings must never alter legal dates or jurisdiction.
+    // Personal settings must never alter legal dates.
     expect(outputs["legal/privacy-policy.md"]).toContain("2026-11-13");
-    expect(outputs["app/legal/terms/page.mdx"]).toContain("laws of Thailand");
-    expect(outputs["app/legal/terms/page.mdx"]).toContain("2026-08-01");
+    const terms = outputs["app/legal/terms/page.mdx"];
+    expect(terms).not.toContain("laws of Thailand");
+    expect(terms).toContain("mandatory consumer protection or data protection rights");
+    expect(terms).toContain("2026-12-01");
   });
 
   it("derives visible names, metadata names, tagline and experience from the profile", () => {
