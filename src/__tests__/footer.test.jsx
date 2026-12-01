@@ -71,9 +71,14 @@ describe("Footer", () => {
     expect(screen.getByRole("link", { name: "Case Studies" })).toHaveAttribute("href", "/#portfolio");
   });
 
-  it("renders copyright with the current year", () => {
-    render(<Footer />);
-    const year = new Date().getFullYear().toString();
-    expect(screen.getByText(new RegExp(year))).toBeInTheDocument();
+  it("keeps the short copyright notice in later years", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2027-01-02T00:00:00Z"));
+      render(<Footer />);
+      expect(screen.getByText("© 2026 Ngu Wah Aung")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
