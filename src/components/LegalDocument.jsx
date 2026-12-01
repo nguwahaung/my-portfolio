@@ -104,7 +104,7 @@ export async function LegalDocument({ file }) {
         <LegalContents sections={sections} />
         <article className={styles.document}>
           <Link href="/" className={styles.back}>
-            <span aria-hidden="true">←&nbsp;</span>Back to portfolio
+            <span aria-hidden="true">←</span><span>Back to portfolio</span>
           </Link>
           {entries.map(({ block, id }, index) => <Fragment key={index}>
             {id === sections[0]?.id && id && <LegalContents sections={sections} mobile />}
