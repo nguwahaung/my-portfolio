@@ -76,7 +76,7 @@ describe("Footer", () => {
     try {
       vi.setSystemTime(new Date("2027-01-02T00:00:00Z"));
       render(<Footer />);
-      expect(screen.getByText("© 2026 Ngu Wah Aung")).toBeInTheDocument();
+      expect(screen.getByText("© 2026 Ngu Wah Aung (Charm)")).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

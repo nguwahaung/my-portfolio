@@ -122,7 +122,7 @@ export function Footer() {
             className="text-sm text-center sm:text-left"
             style={{ color: textSecondary }}
           >
-            © 2026 {SITE.name}
+            © 2026 {SITE.seoName}
           </p>
           <div className="flex justify-center sm:justify-end gap-2">
             <Button
