@@ -25,4 +25,18 @@ describe("legal document rendering", () => {
     expect(contact).toHaveAttribute("href", "/contact-me");
     expect(contact.parentElement.textContent).toMatch(/contact-me\.$/);
   });
+
+  it.each(["legal/privacy-policy.md", "app/legal/terms/page.mdx"])("links both contents menus to the document sections in %s", async file => {
+    render(await LegalDocument({ file }));
+    const main = screen.getByRole("main");
+    const headings = within(main).getAllByRole("heading", { level: 2 });
+    expect(new Set(headings.map(heading => heading.id)).size).toBe(headings.length);
+    const menus = main.querySelectorAll('nav[aria-label="Document sections"]');
+    expect(menus).toHaveLength(2);
+    for (const navigation of menus) {
+      const links = [...navigation.querySelectorAll("a")];
+      expect(links.map(link => document.getElementById(link.hash.slice(1)))).toEqual(headings);
+      expect(links.map(link => link.textContent)).toEqual(headings.map(heading => heading.textContent));
+    }
+  });
 });

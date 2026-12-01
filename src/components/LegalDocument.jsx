@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { DEFAULT_SITE_URL, SITE_URL } from "@/config/site";
 import styles from "./LegalDocument.module.css";
+import { LegalContents } from "./LegalContents";
 
 const siteOrigins = new Set([new URL(SITE_URL).origin, new URL(DEFAULT_SITE_URL).origin]);
 
@@ -55,12 +56,12 @@ function renderInline(text) {
   return content;
 }
 
-function renderBlock(block) {
+function renderBlock(block, id) {
   const heading = /^(#{1,2}) +(.+)$/.exec(block);
   if (heading) {
     return heading[1] === "#"
       ? <h1>{renderInline(heading[2])}</h1>
-      : <h2>{renderInline(heading[2])}</h2>;
+      : <h2 id={id} tabIndex={-1}>{renderInline(heading[2])}</h2>;
   }
 
   if (block.startsWith("- ")) {
@@ -79,15 +80,38 @@ export async function LegalDocument({ file }) {
   const markdown = await readFile(join(process.cwd(), file), "utf8");
   // These documents use headings, paragraphs, flat lists, and inline Markdown.
   const blocks = markdown.trim().replace(/\r\n/g, "\n").split(/\n(?:[ \t]*\n)+/);
+  const sections = [];
+  const ids = new Set();
+  function inlineText(value) {
+    if (Array.isArray(value)) return value.map(inlineText).join("");
+    return typeof value === "string" ? value : inlineText(value?.props?.children ?? "");
+  }
+  const entries = blocks.map(block => {
+    const heading = /^## +(.+)$/.exec(block);
+    if (!heading) return { block };
+    const label = inlineText(renderInline(heading[1]));
+    const base = label.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "section";
+    let id = base;
+    for (let suffix = 2; ids.has(id); suffix++) id = `${base}-${suffix}`;
+    ids.add(id);
+    sections.push({ id, label });
+    return { block, id };
+  });
 
   return (
     <main id="main-content" tabIndex={-1} className={styles.page}>
-      <article className={styles.document}>
-        <Link href="/" className={styles.back}>
-          <span aria-hidden="true">←&nbsp;</span>Back to portfolio
-        </Link>
-        {blocks.map(block => <Fragment key={block}>{renderBlock(block)}</Fragment>)}
-      </article>
+      <div className={styles.layout}>
+        <LegalContents sections={sections} />
+        <article className={styles.document}>
+          <Link href="/" className={styles.back}>
+            <span aria-hidden="true">←&nbsp;</span>Back to portfolio
+          </Link>
+          {entries.map(({ block, id }, index) => <Fragment key={index}>
+            {id === sections[0]?.id && id && <LegalContents sections={sections} mobile />}
+            {renderBlock(block, id)}
+          </Fragment>)}
+        </article>
+      </div>
     </main>
   );
 }
