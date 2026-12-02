@@ -3,10 +3,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from "react";
 import Script from "next/script";
 
-// A public site key. The matching secret is stored only in EmailJS.
-const SITE_KEY = "6LeqwRYuAAAAAGxqqYQ_BHhw4DNcyixiWL_bMxPH";
-
-export const InvisibleRecaptcha = forwardRef(function InvisibleRecaptcha(_, ref) {
+export const InvisibleRecaptcha = forwardRef(function InvisibleRecaptcha({ siteKey }, ref) {
   const container = useRef(null);
   const widget = useRef(null);
   const pending = useRef(null);
@@ -70,7 +67,7 @@ export const InvisibleRecaptcha = forwardRef(function InvisibleRecaptcha(_, ref)
       if (!container.current || widget.current !== null) return;
       try {
         widget.current = window.grecaptcha.render(container.current, {
-          sitekey: SITE_KEY,
+          sitekey: siteKey,
           size: "invisible",
           badge: "bottomright",
           callback: (token) => finish(null, token),

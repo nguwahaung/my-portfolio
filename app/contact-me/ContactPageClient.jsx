@@ -9,6 +9,7 @@ import { Header } from "@/components/Header";
 import { InvisibleRecaptcha } from "@/components/InvisibleRecaptcha";
 import { cn } from "@/lib/utils";
 import { COLORS } from "@/config/theme";
+import { SITE } from "@/config/site";
 
 const textPrimary = COLORS.textPrimary;
 const textSecondary = COLORS.textSecondaryContact;
@@ -26,6 +27,11 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RESUBMIT_COOLDOWN_MS = 30000;
 
 export default function ContactPageClient() {
+  const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY?.trim();
+  const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID?.trim();
+  const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID?.trim();
+  const captchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim();
+  const isConfigured = Boolean(publicKey && serviceId && templateId && captchaSiteKey);
   const [status, setStatus] = useState("idle"); // idle | verifying | sending | success | error
   const [errorMsg, setErrorMsg] = useState("");
   const [invalidField, setInvalidField] = useState(null);
@@ -48,6 +54,7 @@ export default function ContactPageClient() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!isConfigured) return;
 
     // Anti-spam: honeypot — bots fill hidden fields
     if (honeypot) return;
@@ -99,10 +106,6 @@ export default function ContactPageClient() {
     if (!mounted.current) return;
     setStatus("sending");
 
-    const publicKey = "cXgAIzNSkZVXYkXyE";
-    const serviceId = "service_tgrxl4a";
-    const templateId = "template_h13x2qw";
-
     // Start cooldown only after we actually attempt the send
     const retryAt = Date.now() + RESUBMIT_COOLDOWN_MS;
     const updateCountdown = () => {
@@ -150,7 +153,7 @@ export default function ContactPageClient() {
   };
 
   const isBusy = status === "verifying" || status === "sending";
-  const isDisabled = isBusy || !canSubmit;
+  const fieldsDisabled = isBusy || !isConfigured;
 
   return (
     <div
@@ -212,6 +215,12 @@ export default function ContactPageClient() {
           className="focus-reveal rounded-3xl bg-white p-6 md:p-8"
           style={{ boxShadow: "0 2px 5px rgba(0, 0, 0, 0.06)" }}
         >
+          {!isConfigured && (
+            <p className="mb-5 text-sm" style={{ color: textSecondary }}>
+              The contact form is unavailable.{" "}
+              <a className="underline" href={`mailto:${SITE.email}`}>Email me directly</a>.
+            </p>
+          )}
           {/* Honeypot — hidden from real users, attracts bots */}
           <div aria-hidden="true" style={{ position: "absolute", left: "-9999px", top: "-9999px" }}>
             <input
@@ -243,7 +252,7 @@ export default function ContactPageClient() {
                 placeholder="Full name"
                 value={formData.name}
                 onChange={handleChange}
-                disabled={isBusy}
+                disabled={fieldsDisabled}
                 className={fieldClass}
                 style={fieldStyle}
               />
@@ -267,7 +276,7 @@ export default function ContactPageClient() {
                 placeholder="you@example.com"
                 value={formData.email}
                 onChange={handleChange}
-                disabled={isBusy}
+                disabled={fieldsDisabled}
                 className={fieldClass}
                 style={fieldStyle}
               />
@@ -292,7 +301,7 @@ export default function ContactPageClient() {
               placeholder="What's on your mind?"
               value={formData.message}
               onChange={handleChange}
-              disabled={isBusy}
+              disabled={fieldsDisabled}
               className={cn("min-h-[120px] resize-y", fieldClass)}
               style={fieldStyle}
             />
@@ -321,7 +330,7 @@ export default function ContactPageClient() {
           <Button
             type="submit"
             size="lg"
-            disabled={isDisabled}
+            disabled={fieldsDisabled || !canSubmit}
             className="h-11 w-full rounded-full text-base font-medium"
           >
             {isBusy ? (
@@ -348,7 +357,7 @@ export default function ContactPageClient() {
         </Reveal>
       </main>
       {/* Keep Google's fixed badge outside transformed animation containers. */}
-      <InvisibleRecaptcha ref={recaptcha} />
+      {isConfigured && <InvisibleRecaptcha ref={recaptcha} siteKey={captchaSiteKey} />}
     </div>
   );
 }

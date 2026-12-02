@@ -33,7 +33,7 @@ describe("InvisibleRecaptcha", () => {
   });
 
   function renderReady() {
-    const view = render(<InvisibleRecaptcha ref={ref} />);
+    const view = render(<InvisibleRecaptcha ref={ref} siteKey="test-site-key" />);
     act(() => script.props.onReady());
     return view;
   }
@@ -48,7 +48,7 @@ describe("InvisibleRecaptcha", () => {
     act(() => script.props.onReady());
     act(() => ready());
     expect(window.grecaptcha.render).toHaveBeenCalledTimes(1);
-    expect(callbacks).toMatchObject({ size: "invisible", badge: "bottomright" });
+    expect(callbacks).toMatchObject({ sitekey: "test-site-key", size: "invisible", badge: "bottomright" });
   });
 
   it("returns the token and resets widget zero before every fresh verification", async () => {
@@ -106,7 +106,7 @@ describe("InvisibleRecaptcha", () => {
   });
 
   it("reports blocked scripts and render failures without sending", async () => {
-    render(<InvisibleRecaptcha ref={ref} />);
+    render(<InvisibleRecaptcha ref={ref} siteKey="test-site-key" />);
     act(() => script.props.onError());
     await expect(ref.current.execute()).rejects.toThrow("could not load");
     cleanup();

@@ -71,6 +71,10 @@ describe("Contact form validation", () => {
   let user;
 
   beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_EMAILJS_SERVICE_ID", "test-service");
+    vi.stubEnv("NEXT_PUBLIC_EMAILJS_TEMPLATE_ID", "test-template");
+    vi.stubEnv("NEXT_PUBLIC_EMAILJS_PUBLIC_KEY", "test-public-key");
+    vi.stubEnv("NEXT_PUBLIC_RECAPTCHA_SITE_KEY", "test-site-key");
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(0);
     user = userEvent.setup();
@@ -82,6 +86,7 @@ describe("Contact form validation", () => {
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllEnvs();
     vi.clearAllTimers();
     vi.useRealTimers();
     vi.restoreAllMocks();
@@ -97,6 +102,17 @@ describe("Contact form validation", () => {
   it("keeps the fixed CAPTCHA badge outside the animated form", () => {
     render(<ContactPageClient />);
     expect(screen.getByTestId("captcha-container").closest("form, main")).toBeNull();
+  });
+
+  it("disables sending and offers direct email when a contact setting is missing", async () => {
+    vi.stubEnv("NEXT_PUBLIC_RECAPTCHA_SITE_KEY", "");
+    const { container } = render(<ContactPageClient />);
+
+    expect(screen.getByRole("link", { name: "Email me directly" })).toHaveAttribute("href", "mailto:test@example.com");
+    expect(screen.getByRole("button", { name: "Send Message" })).toBeDisabled();
+    expect(screen.queryByTestId("captcha-container")).not.toBeInTheDocument();
+    await act(async () => fireEvent.submit(container.querySelector("form")));
+    expect(emailjs.send).not.toHaveBeenCalled();
   });
 
   it.each(["", "   "])("shows a name error only for blank input (%j)", async (name) => {
@@ -187,10 +203,10 @@ describe("Contact form validation", () => {
     await setField(user, "Message", " 1234567890 ");
     await submitForm(user);
     expect(emailjs.send).toHaveBeenCalledWith(
-      "service_tgrxl4a",
-      "template_h13x2qw",
+      "test-service",
+      "test-template",
       { from_name: "Charm Test", from_email: "charm@example.com", message: "1234567890", "g-recaptcha-response": "test-captcha-token" },
-      "cXgAIzNSkZVXYkXyE"
+      "test-public-key"
     );
   });
 
