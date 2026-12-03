@@ -31,9 +31,7 @@ export default function ContactPageClient() {
   const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID?.trim();
   const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID?.trim();
   const captchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim();
-  const simulatesDelivery = process.env.NODE_ENV === "development";
-  const isConfigured = Boolean(captchaSiteKey && (simulatesDelivery || (publicKey && serviceId && templateId)));
-  const submitLabel = simulatesDelivery ? "Test Message" : "Send Message";
+  const isConfigured = Boolean(captchaSiteKey && publicKey && serviceId && templateId);
   const [status, setStatus] = useState("idle"); // idle | verifying | sending | success | error
   const [errorMsg, setErrorMsg] = useState("");
   const [invalidField, setInvalidField] = useState(null);
@@ -45,6 +43,10 @@ export default function ContactPageClient() {
   const recaptcha = useRef(null);
   const submitting = useRef(false);
   const mounted = useRef(false);
+  const submitButton = useRef(null);
+  const cancelButton = useRef(null);
+  const focusAfterAttempt = useRef(false);
+  const isBusy = status === "verifying" || status === "sending";
 
   useEffect(() => {
     mounted.current = true;
@@ -53,6 +55,13 @@ export default function ContactPageClient() {
       if (cooldownTimer.current) clearTimeout(cooldownTimer.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!isBusy && focusAfterAttempt.current) {
+      focusAfterAttempt.current = false;
+      submitButton.current?.focus();
+    }
+  }, [isBusy]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -89,6 +98,15 @@ export default function ContactPageClient() {
       return;
     }
 
+    const startedWithFocus = e.currentTarget.contains(document.activeElement);
+    const recoverFocus = () => {
+      const { activeElement } = document;
+      if (activeElement === cancelButton.current ||
+        (startedWithFocus && (activeElement === document.body || activeElement === submitButton.current))) {
+        focusAfterAttempt.current = true;
+      }
+    };
+
     submitting.current = true;
     setStatus("verifying");
     setErrorMsg("");
@@ -100,6 +118,7 @@ export default function ContactPageClient() {
     } catch (error) {
       submitting.current = false;
       if (mounted.current) {
+        recoverFocus();
         setStatus(error.name === "AbortError" ? "idle" : "error");
         setErrorMsg(error.name === "AbortError" ? "" : error.message);
       }
@@ -120,14 +139,12 @@ export default function ContactPageClient() {
     updateCountdown();
 
     try {
-      if (!simulatesDelivery) {
-        await emailjs.send(
-          serviceId,
-          templateId,
-          { from_name: name, from_email: email, message, "g-recaptcha-response": captchaToken },
-          publicKey,
-        );
-      }
+      await emailjs.send(
+        serviceId,
+        templateId,
+        { from_name: name, from_email: email, message, "g-recaptcha-response": captchaToken },
+        publicKey,
+      );
 
       if (mounted.current) {
         setStatus("success");
@@ -136,11 +153,12 @@ export default function ContactPageClient() {
     } catch (err) {
       console.error("EmailJS error:", err);
       if (mounted.current) {
-        setErrorMsg("Something went wrong. Please try again in a moment.");
+        setErrorMsg("Couldn’t send your message.");
         setStatus("error");
       }
     } finally {
       submitting.current = false;
+      if (mounted.current) recoverFocus();
       recaptcha.current?.reset();
     }
   };
@@ -156,7 +174,6 @@ export default function ContactPageClient() {
     }
   };
 
-  const isBusy = status === "verifying" || status === "sending";
   const fieldsDisabled = isBusy || !isConfigured;
 
   return (
@@ -226,16 +243,14 @@ export default function ContactPageClient() {
             </p>
           )}
           {/* Honeypot — hidden from real users, attracts bots */}
-          <div aria-hidden="true" style={{ position: "absolute", left: "-9999px", top: "-9999px" }}>
-            <input
-              type="text"
-              name="website"
-              value={honeypot}
-              onChange={(e) => setHoneypot(e.target.value)}
-              tabIndex={-1}
-              autoComplete="off"
-            />
-          </div>
+          <input
+            type="text"
+            name="website"
+            value={honeypot}
+            onChange={(e) => setHoneypot(e.target.value)}
+            autoComplete="off"
+            hidden
+          />
 
           <div className="mb-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
@@ -249,7 +264,7 @@ export default function ContactPageClient() {
               <input
                 id="contact-name"
                 aria-invalid={invalidField === "name" || undefined}
-                aria-describedby={invalidField === "name" ? "contact-form-error" : undefined}
+                aria-describedby={invalidField === "name" ? "contact-name-error" : undefined}
                 name="name"
                 type="text"
                 required
@@ -260,6 +275,9 @@ export default function ContactPageClient() {
                 className={fieldClass}
                 style={fieldStyle}
               />
+              {invalidField === "name" && (
+                <p id="contact-name-error" role="alert" className="mt-2 text-sm text-red-700">{errorMsg}</p>
+              )}
             </div>
 
             <div>
@@ -273,7 +291,7 @@ export default function ContactPageClient() {
               <input
                 id="contact-email"
                 aria-invalid={invalidField === "email" || undefined}
-                aria-describedby={invalidField === "email" ? "contact-form-error" : undefined}
+                aria-describedby={invalidField === "email" ? "contact-email-error" : undefined}
                 name="email"
                 type="email"
                 required
@@ -284,6 +302,9 @@ export default function ContactPageClient() {
                 className={fieldClass}
                 style={fieldStyle}
               />
+              {invalidField === "email" && (
+                <p id="contact-email-error" role="alert" className="mt-2 text-sm text-red-700">{errorMsg}</p>
+              )}
             </div>
           </div>
 
@@ -298,7 +319,7 @@ export default function ContactPageClient() {
             <textarea
               id="contact-message"
               aria-invalid={invalidField === "message" || undefined}
-              aria-describedby={invalidField === "message" ? "contact-form-error" : undefined}
+              aria-describedby={invalidField === "message" ? "contact-message-error" : undefined}
               name="message"
               required
               rows={5}
@@ -309,33 +330,38 @@ export default function ContactPageClient() {
               className={cn("min-h-[120px] resize-y", fieldClass)}
               style={fieldStyle}
             />
+            {invalidField === "message" && (
+              <p id="contact-message-error" role="alert" className="mt-2 text-sm text-red-700">{errorMsg}</p>
+            )}
           </div>
 
           <div role="status" aria-live="polite" aria-atomic="true">
             {status === "success" && (
               <div className="mb-4 rounded-xl bg-green-50 px-4 py-3 text-center">
                 <p className="text-sm font-medium text-green-700">
-                  {simulatesDelivery ? "Test complete. Delivery was simulated." : "Message sent. Thanks for reaching out!"}
+                  Message sent.
                 </p>
               </div>
             )}
           </div>
 
-          <div role="alert" aria-atomic="true">
-            {status === "error" && (
+          <div role={invalidField ? undefined : "alert"} aria-atomic="true">
+            {status === "error" && !invalidField && (
               <div className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-center">
                 <p id="contact-form-error" className="text-sm font-medium text-red-700">
-                  {errorMsg || "Something went wrong. Please try again later."}
+                  {errorMsg}
                 </p>
               </div>
             )}
           </div>
 
           <Button
+            ref={submitButton}
             type="submit"
             size="lg"
-            disabled={fieldsDisabled || !canSubmit}
-            className="h-11 w-full rounded-full text-base font-medium"
+            disabled={fieldsDisabled}
+            aria-disabled={!canSubmit || undefined}
+            className="h-11 w-full rounded-full text-base font-medium aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
           >
             {isBusy ? (
               <span className="flex items-center justify-center gap-2">
@@ -343,13 +369,14 @@ export default function ContactPageClient() {
                 {status === "verifying" ? "Verifying..." : "Sending..."}
               </span>
             ) : retrySeconds > 0 ? (
-              `Try again in ${retrySeconds}s`
+              `Send again in ${retrySeconds}s`
             ) : (
-              submitLabel
+              "Send Message"
             )}
           </Button>
           {status === "verifying" && (
             <Button
+              ref={cancelButton}
               type="button"
               variant="textAction"
               className="mt-3 h-auto w-full rounded-full border-0 px-0 py-2 text-sm font-normal"

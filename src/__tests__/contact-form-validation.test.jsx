@@ -104,28 +104,38 @@ describe("Contact form validation", () => {
     expect(screen.getByTestId("captcha-container").closest("form, main")).toBeNull();
   });
 
-  it.each([
-    { label: "without EmailJS settings", emailjsConfigured: false },
-    { label: "with EmailJS settings", emailjsConfigured: true },
-  ])("simulates local delivery $label", async ({ emailjsConfigured }) => {
+  it("verifies CAPTCHA and sends through EmailJS during local development", async () => {
     vi.stubEnv("NODE_ENV", "development");
-    if (!emailjsConfigured) {
-      vi.stubEnv("NEXT_PUBLIC_EMAILJS_SERVICE_ID", "");
-      vi.stubEnv("NEXT_PUBLIC_EMAILJS_TEMPLATE_ID", "");
-      vi.stubEnv("NEXT_PUBLIC_EMAILJS_PUBLIC_KEY", "");
-    }
     let completeVerification;
     captcha.execute.mockReturnValue(new Promise((resolve) => { completeVerification = resolve; }));
     render(<ContactPageClient />);
 
     await fillValidForm(user);
-    await user.click(screen.getByRole("button", { name: "Test Message" }));
+    await submitForm(user);
     expect(captcha.execute).toHaveBeenCalledOnce();
-    expect(screen.queryByText("Test complete. Delivery was simulated.")).not.toBeInTheDocument();
+    expect(emailjs.send).not.toHaveBeenCalled();
 
     await act(async () => completeVerification("test-captcha-token"));
-    expect(screen.getByRole("status")).toHaveTextContent("Test complete. Delivery was simulated.");
+    expect(screen.getByRole("status")).toHaveTextContent("Message sent.");
     expect(screen.getByLabelText("Message")).toHaveValue("");
+    expect(emailjs.send).toHaveBeenCalledExactlyOnceWith(
+      "test-service", "test-template",
+      { from_name: "Charm Test", from_email: "charm@example.com", message: "This is a long enough test message", "g-recaptcha-response": "test-captcha-token" },
+      "test-public-key",
+    );
+  });
+
+  it("requires EmailJS credentials during local development", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEXT_PUBLIC_EMAILJS_SERVICE_ID", "");
+    vi.stubEnv("NEXT_PUBLIC_EMAILJS_TEMPLATE_ID", "");
+    vi.stubEnv("NEXT_PUBLIC_EMAILJS_PUBLIC_KEY", "");
+    const { container } = render(<ContactPageClient />);
+
+    expect(screen.getByRole("button", { name: "Send Message" })).toBeDisabled();
+    expect(screen.queryByTestId("captcha-container")).not.toBeInTheDocument();
+    await act(async () => fireEvent.submit(container.querySelector("form")));
+    expect(captcha.execute).not.toHaveBeenCalled();
     expect(emailjs.send).not.toHaveBeenCalled();
   });
 
@@ -251,6 +261,7 @@ describe("Contact form validation", () => {
   it("silently rejects a filled honeypot even with valid fields", async () => {
     const { container } = render(<ContactPageClient />);
     await fillValidForm(user);
+    expect(container.querySelector('input[name="website"]')).toHaveAttribute("hidden");
     fireEvent.change(container.querySelector('input[name="website"]'), {
       target: { value: "https://bot.example" },
     });
@@ -278,6 +289,7 @@ describe("Contact form validation", () => {
     }
     const { container } = render(<ContactPageClient />);
     await fillValidForm(user);
+    screen.getByRole("button", { name: "Send Message" }).focus();
     // Only the cooldown uses scheduled fake timers. Keep userEvent's async
     // cleanup on real timers while typing, then submit inside act directly.
     vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
@@ -286,7 +298,7 @@ describe("Contact form validation", () => {
 
     if (outcome === "failure") {
       expect(consoleError).toHaveBeenCalledTimes(1);
-      expect(screen.getByText("Something went wrong. Please try again in a moment.")).toBeInTheDocument();
+      expect(screen.getByText("Couldn’t send your message.")).toBeInTheDocument();
       expect(screen.getByLabelText("Your Name")).toHaveValue("Charm Test");
       expect(screen.getByLabelText("Email Address")).toHaveValue("charm@example.com");
       expect(screen.getByLabelText("Message")).toHaveValue("This is a long enough test message");
@@ -296,7 +308,7 @@ describe("Contact form validation", () => {
         ["Message", "Updated message for delivery"],
       ]) {
         fireEvent.change(screen.getByLabelText(label), { target: { value } });
-        expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong. Please try again in a moment.");
+        expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t send your message.");
       }
       expect(captcha.execute).toHaveBeenCalledTimes(1);
       expect(emailjs.send).toHaveBeenCalledTimes(1);
@@ -310,20 +322,21 @@ describe("Contact form validation", () => {
       }
     }
 
-    const submit = screen.getByRole("button", { name: "Try again in 30s" });
-    expect(submit).toBeDisabled();
+    const submit = screen.getByRole("button", { name: "Send again in 30s" });
+    expect(submit).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(submit);
     fireEvent.submit(container.querySelector("form"));
     expect(emailjs.send).toHaveBeenCalledTimes(1);
 
     act(() => vi.advanceTimersByTime(29999));
-    expect(submit).toBeDisabled();
-    expect(submit).toHaveTextContent("Try again in 1s");
+    expect(submit).toHaveAttribute("aria-disabled", "true");
+    expect(submit).toHaveTextContent("Send again in 1s");
+    expect(submit).toHaveFocus();
     fireEvent.submit(container.querySelector("form"));
     expect(emailjs.send).toHaveBeenCalledTimes(1);
 
     act(() => vi.advanceTimersByTime(1));
-    expect(submit).toBeEnabled();
+    expect(submit).not.toHaveAttribute("aria-disabled");
     expect(submit).toHaveTextContent("Send Message");
     await act(async () => fireEvent.click(submit));
     expect(emailjs.send).toHaveBeenCalledTimes(2);
@@ -405,6 +418,7 @@ describe("Contact form validation", () => {
     await user.click(screen.getByRole("button", { name: "Cancel verification" }));
     expect(screen.getByRole("button", { name: "Send Message" })).toBeEnabled();
     expect(screen.getByRole("alert")).toBeEmptyDOMElement();
+    expect(screen.getByRole("button", { name: "Send Message" })).toHaveFocus();
     expect(emailjs.send).not.toHaveBeenCalled();
   });
 

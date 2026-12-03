@@ -12,6 +12,19 @@ The site also includes my design approach, recommendations from former teammates
 
 Built with Next.js, React, Tailwind CSS, and Framer Motion.
 
+## Local development
+
+Install Node.js, run the following commands from the project root, then open the local URL shown in your terminal.
+
+```bash
+npm ci
+npm run dev
+```
+
+Run `npm test` for the test suite or `npm run build` for a production build.
+
+Copy `.env.local.example` to `.env.local` and follow the instructions there to fill in the credentials.
+
 ## Contributing
 
 If something doesn’t work or you have feedback on the case studies, [open an issue]({{repositoryURL}}/issues/new/choose). Pull requests aren’t expected.
