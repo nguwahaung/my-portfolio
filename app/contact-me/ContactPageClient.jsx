@@ -31,7 +31,9 @@ export default function ContactPageClient() {
   const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID?.trim();
   const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID?.trim();
   const captchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim();
-  const isConfigured = Boolean(publicKey && serviceId && templateId && captchaSiteKey);
+  const simulatesDelivery = process.env.NODE_ENV === "development";
+  const isConfigured = Boolean(captchaSiteKey && (simulatesDelivery || (publicKey && serviceId && templateId)));
+  const submitLabel = simulatesDelivery ? "Test Message" : "Send Message";
   const [status, setStatus] = useState("idle"); // idle | verifying | sending | success | error
   const [errorMsg, setErrorMsg] = useState("");
   const [invalidField, setInvalidField] = useState(null);
@@ -106,7 +108,7 @@ export default function ContactPageClient() {
     if (!mounted.current) return;
     setStatus("sending");
 
-    // Start cooldown only after we actually attempt the send
+    // Start the cooldown after verification, when delivery begins.
     const retryAt = Date.now() + RESUBMIT_COOLDOWN_MS;
     const updateCountdown = () => {
       const remaining = Math.max(0, retryAt - Date.now());
@@ -118,12 +120,14 @@ export default function ContactPageClient() {
     updateCountdown();
 
     try {
-      await emailjs.send(
-        serviceId,
-        templateId,
-        { from_name: name, from_email: email, message, "g-recaptcha-response": captchaToken },
-        publicKey,
-      );
+      if (!simulatesDelivery) {
+        await emailjs.send(
+          serviceId,
+          templateId,
+          { from_name: name, from_email: email, message, "g-recaptcha-response": captchaToken },
+          publicKey,
+        );
+      }
 
       if (mounted.current) {
         setStatus("success");
@@ -311,7 +315,7 @@ export default function ContactPageClient() {
             {status === "success" && (
               <div className="mb-4 rounded-xl bg-green-50 px-4 py-3 text-center">
                 <p className="text-sm font-medium text-green-700">
-                  Message sent. Thanks for reaching out!
+                  {simulatesDelivery ? "Test complete. Delivery was simulated." : "Message sent. Thanks for reaching out!"}
                 </p>
               </div>
             )}
@@ -341,7 +345,7 @@ export default function ContactPageClient() {
             ) : retrySeconds > 0 ? (
               `Try again in ${retrySeconds}s`
             ) : (
-              "Send Message"
+              submitLabel
             )}
           </Button>
           {status === "verifying" && (

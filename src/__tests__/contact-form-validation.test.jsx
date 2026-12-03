@@ -104,6 +104,31 @@ describe("Contact form validation", () => {
     expect(screen.getByTestId("captcha-container").closest("form, main")).toBeNull();
   });
 
+  it.each([
+    { label: "without EmailJS settings", emailjsConfigured: false },
+    { label: "with EmailJS settings", emailjsConfigured: true },
+  ])("simulates local delivery $label", async ({ emailjsConfigured }) => {
+    vi.stubEnv("NODE_ENV", "development");
+    if (!emailjsConfigured) {
+      vi.stubEnv("NEXT_PUBLIC_EMAILJS_SERVICE_ID", "");
+      vi.stubEnv("NEXT_PUBLIC_EMAILJS_TEMPLATE_ID", "");
+      vi.stubEnv("NEXT_PUBLIC_EMAILJS_PUBLIC_KEY", "");
+    }
+    let completeVerification;
+    captcha.execute.mockReturnValue(new Promise((resolve) => { completeVerification = resolve; }));
+    render(<ContactPageClient />);
+
+    await fillValidForm(user);
+    await user.click(screen.getByRole("button", { name: "Test Message" }));
+    expect(captcha.execute).toHaveBeenCalledOnce();
+    expect(screen.queryByText("Test complete. Delivery was simulated.")).not.toBeInTheDocument();
+
+    await act(async () => completeVerification("test-captcha-token"));
+    expect(screen.getByRole("status")).toHaveTextContent("Test complete. Delivery was simulated.");
+    expect(screen.getByLabelText("Message")).toHaveValue("");
+    expect(emailjs.send).not.toHaveBeenCalled();
+  });
+
   it("disables sending and offers direct email when a contact setting is missing", async () => {
     vi.stubEnv("NEXT_PUBLIC_RECAPTCHA_SITE_KEY", "");
     const { container } = render(<ContactPageClient />);
