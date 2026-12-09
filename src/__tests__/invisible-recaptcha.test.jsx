@@ -108,11 +108,11 @@ describe("InvisibleRecaptcha", () => {
   it("reports blocked scripts and render failures without sending", async () => {
     render(<InvisibleRecaptcha ref={ref} siteKey="test-site-key" />);
     act(() => script.props.onError());
-    await expect(ref.current.execute()).rejects.toThrow("could not load");
+    await expect(ref.current.execute()).rejects.toMatchObject({ name: "RecaptchaLoadError" });
     cleanup();
     window.grecaptcha.render.mockImplementation(() => { throw new Error("render failed"); });
     renderReady();
-    await expect(ref.current.execute()).rejects.toThrow("could not load");
+    await expect(ref.current.execute()).rejects.toMatchObject({ name: "RecaptchaLoadError" });
   });
 
   it("does not render when API readiness arrives after unmount", () => {

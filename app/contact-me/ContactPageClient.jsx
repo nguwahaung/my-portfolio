@@ -25,6 +25,13 @@ const fieldStyle = { backgroundColor: inputBg, color: textPrimary };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RESUBMIT_COOLDOWN_MS = 30000;
+const SLOW_SEND_NOTICE_MS = 10000;
+
+function deliveryErrorMessage(status) {
+  if (status === 429) return "Too many requests. Please try again later.";
+  if (status === 412 || status === 422) return "Couldn’t send your message.";
+  return "Couldn’t confirm your message was sent.";
+}
 
 export default function ContactPageClient() {
   const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY?.trim();
@@ -33,8 +40,9 @@ export default function ContactPageClient() {
   const captchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim();
   const isConfigured = Boolean(captchaSiteKey && publicKey && serviceId && templateId);
   const [status, setStatus] = useState("idle"); // idle | verifying | sending | success | error
-  const [errorMsg, setErrorMsg] = useState("");
+  const [error, setError] = useState(null);
   const [invalidField, setInvalidField] = useState(null);
+  const [isSlowSend, setIsSlowSend] = useState(false);
   const [formData, setFormData] = useState({ name: "", email: "", message: "" });
   const [honeypot, setHoneypot] = useState("");
   const [retrySeconds, setRetrySeconds] = useState(0);
@@ -45,8 +53,22 @@ export default function ContactPageClient() {
   const mounted = useRef(false);
   const submitButton = useRef(null);
   const cancelButton = useRef(null);
+  const emailFallback = useRef(null);
   const focusAfterAttempt = useRef(false);
   const isBusy = status === "verifying" || status === "sending";
+  const showFormError = status === "error" && !invalidField;
+  const showSlowSend = status === "sending" && isSlowSend;
+  const emailLink = (
+    <a ref={emailFallback} className="underline underline-offset-2 hover:decoration-2 [text-decoration-skip-ink:none]" href={`mailto:${SITE.email}`}>
+      Email me directly
+    </a>
+  );
+
+  useEffect(() => {
+    if (status !== "sending") return;
+    const timer = setTimeout(() => setIsSlowSend(true), SLOW_SEND_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [status]);
 
   useEffect(() => {
     mounted.current = true;
@@ -80,7 +102,7 @@ export default function ContactPageClient() {
 
     const showFieldError = (field, feedback) => {
       setInvalidField(field);
-      setErrorMsg(feedback);
+      setError({ message: feedback });
       setStatus("error");
       e.currentTarget.elements.namedItem(field)?.focus();
     };
@@ -109,18 +131,25 @@ export default function ContactPageClient() {
 
     submitting.current = true;
     setStatus("verifying");
-    setErrorMsg("");
+    setError(null);
     setInvalidField(null);
 
     let captchaToken;
     try {
       captchaToken = await recaptcha.current.execute();
-    } catch (error) {
+    } catch (verificationError) {
       submitting.current = false;
       if (mounted.current) {
         recoverFocus();
-        setStatus(error.name === "AbortError" ? "idle" : "error");
-        setErrorMsg(error.name === "AbortError" ? "" : error.message);
+        if (verificationError.name === "AbortError") {
+          setStatus("idle");
+        } else {
+          setStatus("error");
+          setError({
+            message: verificationError.message,
+            offerDirectEmail: verificationError.name === "RecaptchaLoadError",
+          });
+        }
       }
       return;
     }
@@ -147,18 +176,22 @@ export default function ContactPageClient() {
       );
 
       if (mounted.current) {
+        if (document.activeElement === emailFallback.current) focusAfterAttempt.current = true;
         setStatus("success");
         setFormData({ name: "", email: "", message: "" });
       }
     } catch (err) {
       console.error("EmailJS error:", err);
       if (mounted.current) {
-        setErrorMsg("Couldn’t send your message.");
+        setError({ message: deliveryErrorMessage(err?.status), offerDirectEmail: true });
         setStatus("error");
       }
     } finally {
       submitting.current = false;
-      if (mounted.current) recoverFocus();
+      if (mounted.current) {
+        setIsSlowSend(false);
+        recoverFocus();
+      }
       recaptcha.current?.reset();
     }
   };
@@ -169,7 +202,7 @@ export default function ContactPageClient() {
     // Clear field feedback on edit; service failures stay visible until retry.
     if (status === "error" && invalidField === name) {
       setStatus("idle");
-      setErrorMsg("");
+      setError(null);
       setInvalidField(null);
     }
   };
@@ -232,14 +265,13 @@ export default function ContactPageClient() {
           transition={{ duration: 0.4, delay: 0.1 }}
           onSubmit={handleSubmit}
           noValidate
-          aria-busy={isBusy}
           className="focus-reveal rounded-3xl bg-white p-6 md:p-8"
           style={{ boxShadow: "0 2px 5px rgba(0, 0, 0, 0.06)" }}
         >
           {!isConfigured && (
             <p className="mb-5 text-sm" style={{ color: textSecondary }}>
               The contact form is unavailable.{" "}
-              <a className="underline" href={`mailto:${SITE.email}`}>Email me directly</a>.
+              {emailLink}.
             </p>
           )}
           {/* Honeypot — hidden from real users, attracts bots */}
@@ -276,7 +308,7 @@ export default function ContactPageClient() {
                 style={fieldStyle}
               />
               {invalidField === "name" && (
-                <p id="contact-name-error" role="alert" className="mt-2 text-sm text-red-700">{errorMsg}</p>
+                <p id="contact-name-error" role="alert" className="mt-2 text-sm text-red-700">{error?.message}</p>
               )}
             </div>
 
@@ -303,7 +335,7 @@ export default function ContactPageClient() {
                 style={fieldStyle}
               />
               {invalidField === "email" && (
-                <p id="contact-email-error" role="alert" className="mt-2 text-sm text-red-700">{errorMsg}</p>
+                <p id="contact-email-error" role="alert" className="mt-2 text-sm text-red-700">{error?.message}</p>
               )}
             </div>
           </div>
@@ -331,7 +363,7 @@ export default function ContactPageClient() {
               style={fieldStyle}
             />
             {invalidField === "message" && (
-              <p id="contact-message-error" role="alert" className="mt-2 text-sm text-red-700">{errorMsg}</p>
+              <p id="contact-message-error" role="alert" className="mt-2 text-sm text-red-700">{error?.message}</p>
             )}
           </div>
 
@@ -345,13 +377,19 @@ export default function ContactPageClient() {
             )}
           </div>
 
-          <div role={invalidField ? undefined : "alert"} aria-atomic="true">
-            {status === "error" && !invalidField && (
-              <div className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-center">
-                <p id="contact-form-error" className="text-sm font-medium text-red-700">
-                  {errorMsg}
-                </p>
-              </div>
+          <div className={cn(
+            (showFormError || showSlowSend) && "mb-4 rounded-xl px-4 py-3 text-center text-sm",
+            showFormError && "bg-red-50 text-red-700",
+            showSlowSend && "bg-gray-100 text-secondary",
+          )}>
+            <div role={invalidField ? undefined : "alert"} aria-atomic="true">
+              {showFormError && <p className="font-medium">{error?.message}</p>}
+            </div>
+            <div aria-live="polite" aria-atomic="true">
+              {showSlowSend && <p className="font-medium">This is taking longer than expected.</p>}
+            </div>
+            {(error?.offerDirectEmail || showSlowSend) && (
+              <p className="mt-1">{emailLink}</p>
             )}
           </div>
 

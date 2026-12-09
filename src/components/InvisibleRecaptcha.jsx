@@ -3,6 +3,12 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from "react";
 import Script from "next/script";
 
+function verificationLoadError() {
+  const error = new Error("Security verification could not load.");
+  error.name = "RecaptchaLoadError";
+  return error;
+}
+
 export const InvisibleRecaptcha = forwardRef(function InvisibleRecaptcha({ siteKey }, ref) {
   const container = useRef(null);
   const widget = useRef(null);
@@ -36,7 +42,7 @@ export const InvisibleRecaptcha = forwardRef(function InvisibleRecaptcha({ siteK
   useImperativeHandle(ref, () => ({
     execute() {
       if (loadFailed.current) {
-        return Promise.reject(new Error("Security verification could not load. Please refresh the page and try again."));
+        return Promise.reject(verificationLoadError());
       }
       if (widget.current === null || !window.grecaptcha) {
         return Promise.reject(new Error("Security verification is still loading. Please try again."));
@@ -89,7 +95,7 @@ export const InvisibleRecaptcha = forwardRef(function InvisibleRecaptcha({ siteK
         onReady={initialize}
         onError={() => {
           loadFailed.current = true;
-          finish(new Error("Security verification could not load. Please refresh the page and try again."));
+          finish(verificationLoadError());
         }}
       />
       <div ref={container} className="contact-recaptcha" />

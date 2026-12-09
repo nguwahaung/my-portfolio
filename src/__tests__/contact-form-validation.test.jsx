@@ -298,7 +298,8 @@ describe("Contact form validation", () => {
 
     if (outcome === "failure") {
       expect(consoleError).toHaveBeenCalledTimes(1);
-      expect(screen.getByText("Couldn’t send your message.")).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t confirm your message was sent.");
+      expect(screen.getByRole("link", { name: "Email me directly" })).toHaveAttribute("href", "mailto:test@example.com");
       expect(screen.getByLabelText("Your Name")).toHaveValue("Charm Test");
       expect(screen.getByLabelText("Email Address")).toHaveValue("charm@example.com");
       expect(screen.getByLabelText("Message")).toHaveValue("This is a long enough test message");
@@ -308,7 +309,7 @@ describe("Contact form validation", () => {
         ["Message", "Updated message for delivery"],
       ]) {
         fireEvent.change(screen.getByLabelText(label), { target: { value } });
-        expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t send your message.");
+        expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t confirm your message was sent.");
       }
       expect(captcha.execute).toHaveBeenCalledTimes(1);
       expect(emailjs.send).toHaveBeenCalledTimes(1);
@@ -342,9 +343,27 @@ describe("Contact form validation", () => {
     expect(emailjs.send).toHaveBeenCalledTimes(2);
     expect(screen.getByText(/message sent/i)).toBeInTheDocument();
     expect(screen.getByRole("alert")).toBeEmptyDOMElement();
+    expect(screen.queryByRole("link", { name: "Email me directly" })).not.toBeInTheDocument();
   });
 
-  it("locks inputs and prevents another button submission while delivery is pending, even after cooldown", async () => {
+  it.each([
+    [429, "Too many requests. Please try again later."],
+    [422, "Couldn’t send your message."],
+  ])("gives an email fallback for a rejected send with status %i", async (status, message) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    emailjs.send.mockRejectedValueOnce({ status, text: "Provider details" });
+    render(<ContactPageClient />);
+
+    await fillValidForm(user);
+    await submitForm(user);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(message);
+    expect(screen.queryByText("Provider details")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Email me directly" })).toHaveAttribute("href", "mailto:test@example.com");
+    expect(screen.getByLabelText("Email Address")).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("offers direct email during a slow send and keeps the original send pending", async () => {
     let resolveDelivery;
     emailjs.send.mockReturnValueOnce(new Promise((resolve) => { resolveDelivery = resolve; }));
     render(<ContactPageClient />);
@@ -357,13 +376,23 @@ describe("Contact form validation", () => {
     for (const label of ["Your Name", "Email Address", "Message"]) {
       expect(screen.getByLabelText(label)).toBeDisabled();
     }
-    act(() => vi.advanceTimersByTime(30000));
+    act(() => vi.advanceTimersByTime(9999));
+    expect(screen.queryByRole("link", { name: "Email me directly" })).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.getByText("This is taking longer than expected.")).toBeInTheDocument();
+    const emailLink = screen.getByRole("link", { name: "Email me directly" });
+    expect(emailLink).toHaveAttribute("href", "mailto:test@example.com");
+    emailLink.focus();
+
+    act(() => vi.advanceTimersByTime(20000));
     fireEvent.click(sending);
     expect(sending).toBeDisabled();
     expect(emailjs.send).toHaveBeenCalledTimes(1);
 
     await act(async () => resolveDelivery({}));
     expect(screen.getByText(/message sent/i)).toBeInTheDocument();
+    expect(emailLink).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send Message" })).toHaveFocus();
     for (const label of ["Your Name", "Email Address", "Message"]) {
       expect(screen.getByLabelText(label)).toBeEnabled();
       expect(screen.getByLabelText(label)).toHaveValue("");
@@ -387,12 +416,21 @@ describe("Contact form validation", () => {
     expect(captcha.reset).toHaveBeenCalledTimes(1);
   });
 
-  it.each(["Security verification expired. Please try again.", "Security verification could not load."])("preserves input and allows immediate retry after %s", async (message) => {
-    captcha.execute.mockRejectedValueOnce(new Error(message));
+  it.each([
+    ["Security verification expired. Please try again.", "Error"],
+    ["Security verification could not load.", "RecaptchaLoadError"],
+  ])("preserves input and allows immediate retry after %s", async (message, name) => {
+    captcha.execute.mockRejectedValueOnce(Object.assign(new Error(message), { name }));
     render(<ContactPageClient />);
     await fillValidForm(user);
     await submitForm(user);
     expect(screen.getByRole("alert")).toHaveTextContent(message);
+    const emailLink = screen.queryByRole("link", { name: "Email me directly" });
+    if (name === "RecaptchaLoadError") {
+      expect(emailLink).toHaveAttribute("href", "mailto:test@example.com");
+    } else {
+      expect(emailLink).not.toBeInTheDocument();
+    }
     expect(screen.getByLabelText("Your Name")).toHaveValue("Charm Test");
     expect(screen.getByRole("button", { name: "Send Message" })).toBeEnabled();
     expect(emailjs.send).not.toHaveBeenCalled();
