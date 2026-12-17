@@ -362,7 +362,8 @@ export function UniLinksPage() {
             agencies, and offered both emotional and practical support from
             peers who had already walked the same path. This helped students
             make better-informed decisions before committing financially to
-            studying abroad.
+            studying abroad. During my time at UniLinks, the platform advised
+            2,000+ students and helped 150+ enroll.
           </p>
           <p className="mb-4">
             <b>For mentors,</b> <br /> The platform created an opportunity
