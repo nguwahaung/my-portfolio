@@ -34,7 +34,7 @@ describe("Testimonials", () => {
       expect(rating.querySelectorAll("svg.lucide-star")).toHaveLength(5);
     });
     expect(within(cards[2]).getByText(/she takes initiative, thinks critically/)).toBeInTheDocument();
-    expect(within(cards[3]).getByText(/Ngu Wah Aung has experience.*\[…\].*gather user feedback/)).toBeInTheDocument();
+    expect(within(cards[3]).getByText(/Ngu Wah Aung has experience.*Her ability to collaborate with cross-functional teams/)).toBeInTheDocument();
     const source = within(cards[3]).getByRole("link", { name: "Full recommendation on LinkedIn" });
     expect(source).toHaveAttribute("href", "https://www.linkedin.com/in/nguwah106/details/recommendations/");
     expect(source).toHaveAttribute("target", "_blank");

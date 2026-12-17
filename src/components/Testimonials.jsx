@@ -41,7 +41,7 @@ const testimonials = [
   },
   {
     quote:
-      "Ngu Wah Aung has experience in conducting user research to identify pain points and opportunities for improvement. […] On top of that, she is also skilled in prototyping and testing designs to gather user feedback and refine the final product.",
+      "Ngu Wah Aung has experience in conducting user research to identify pain points and opportunities for improvement. She has a keen eye for detail and can quickly identify areas for improvement in any design project. Her ability to collaborate with cross-functional teams, including developers and product managers, is unparalleled. She ensures that design consistency and feasibility are maintained throughout the project, which leads to a better end-product.",
     name: "Thiri Aung",
     role: "Thoughtworker | MBA",
     avatar: ThiriImage,

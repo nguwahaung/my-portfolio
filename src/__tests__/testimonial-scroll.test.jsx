@@ -53,7 +53,7 @@ describe("testimonial scrolling", () => {
     expect(viewportFor().style.overflow).toBe("visible");
     expect(container.firstChild.style.minHeight).toBe("");
     expect(screen.getAllByRole("article")).toHaveLength(4);
-    expect(screen.getByText(/she is also skilled in prototyping and testing designs/)).toBeVisible();
+    expect(screen.getByText(/Ngu Wah Aung has experience in conducting user research/)).toBeVisible();
     unmount();
     expect(media.removeEventListener).toHaveBeenCalledWith("change", change);
   });
