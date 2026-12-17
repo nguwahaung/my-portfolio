@@ -27,7 +27,11 @@ export function WctPage() {
         { icon: <Globe className="size-4" />, label: "Fintech / Cross-Border Settlements" },
         { icon: <Clock className="size-4" />, label: "Growth phase" },
       ]}
-      liveUrl="https://www.wctpay.com/"
+      liveUrl={
+        // Original project URL if the product returns: https://www.wctpay.com/
+        "https://www.youtube.com/watch?v=_7siOhUzYdM"
+      }
+      liveLabel="Watch Product Walkthrough"
       thumbnail={{ src: wctThumbnailAsset.src, width: 1488, height: 1050 }}
     >
       <Section title="Project Overview">

@@ -16,7 +16,15 @@ import {
   CASE_STUDY_HERO_IMAGE_SIZES,
 } from "@/config/caseStudy";
 
-export function CaseStudyShell({ coverImage, title, tags, liveUrl, thumbnail, children }) {
+export function CaseStudyShell({
+  coverImage,
+  title,
+  tags,
+  liveUrl,
+  liveLabel = "Live Project",
+  thumbnail,
+  children,
+}) {
   return (
     <Reveal
       entrance
@@ -82,10 +90,10 @@ export function CaseStudyShell({ coverImage, title, tags, liveUrl, thumbnail, ch
               <a
                 href={liveUrl}
                 target="_blank"
-                aria-label="Live Project"
+                aria-label={liveLabel}
                 rel="noopener noreferrer"
               >
-                <span>Live Project</span>
+                <span>{liveLabel}</span>
                 <ExternalLink className="size-5" aria-hidden="true" />
               </a>
             </Button>

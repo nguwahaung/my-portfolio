@@ -19,15 +19,16 @@ vi.mock("lucide-react", () => ({
   Briefcase: () => <svg />,
 }));
 
-describe("Live-project navigation", () => {
+describe("Case-study project links", () => {
   it.each([
-    [BetterHRPage, "https://betterhr.com/"],
-    [KBZBankPage, "https://selfservice.kbzbank.com/"],
-    [UniLinksPage, "https://unilinks.co/"],
-    [WctPage, "https://www.wctpay.com/"],
-  ])("opens %s in a new tab without an opening notice", (Page, href) => {
+    [BetterHRPage, "https://betterhr.com/", "Live Project"],
+    [KBZBankPage, "https://selfservice.kbzbank.com/", "Live Project"],
+    [UniLinksPage, "https://unilinks.co/", "Live Project"],
+    [WctPage, "https://www.youtube.com/watch?v=_7siOhUzYdM", "Watch Product Walkthrough"],
+  ])("opens %s in a new tab without an opening notice", (Page, href, name) => {
     render(<Page />);
-    const link = screen.getByRole("link", { name: "Live Project" });
+    const link = screen.getByRole("link", { name });
+    expect(link).toHaveTextContent(name);
     expect(link).toHaveAttribute("href", href);
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).not.toHaveAttribute("title");
