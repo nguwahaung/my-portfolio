@@ -175,7 +175,7 @@ export function OverviewGrid() {
               initial={itemEntrance}
               transition={{ delay: 0.32 }}
               viewport={{ margin: "-60px" }}
-              className="rounded-2xl bg-white p-5 md:p-6"
+              className="rounded-2xl bg-white p-5 md:p-6 lg:flex lg:flex-1 lg:flex-col"
             >
               <div className="flex gap-2 mb-2 bg-background rounded-full px-3 py-2 w-fit">
                 <Star className="size-4 fill-[#f97316] text-[#f97316] shrink-0" />
