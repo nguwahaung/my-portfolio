@@ -65,15 +65,15 @@ export function OverviewGrid() {
                   className="text-sm leading-relaxed"
                   style={{ color: textSecondary }}
                 >
-                  I&apos;m a {SITE.jobTitle} with {SITE.experienceYears}+ years in
+                  I’m a {SITE.jobTitle} with {SITE.experienceYears}+ years in
                   digital design, focused on fintech and B2B SaaS.
                   <br />
                   <br />
-                  I&apos;ve designed cross-border payment workflows for WCT Pay,
+                  I’ve designed cross-border payment workflows for WCT Pay,
                   redesigned onboarding and identity verification for KBZPay,
-                  and helped establish product design at Better HR. I work
-                  closely with product, engineering, and business teams from
-                  discovery through implementation.
+                  and helped establish product design at Better HR. I draw on
+                  my background in frontend development and product ownership
+                  to work with teams from discovery through implementation.
                 </p>
               </div>
             </Reveal>
