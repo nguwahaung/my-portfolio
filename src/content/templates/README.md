@@ -6,7 +6,7 @@ Personal portfolio of {{seoName}}, {{jobTitle}}.
 
 ## About this portfolio
 
-A selection of product design work across fintech, HR SaaS, and education. The case studies cover the problems, design decisions, and collaboration behind Better HR, UniLinks, KBZ Bank, and WCT Pay.
+A selection of product design work across fintech, B2B SaaS, and education. The case studies cover the problems, design decisions, and collaboration behind Better HR, UniLinks, KBZ Bank, and WCT Pay.
 
 The site also includes my design approach, recommendations from former teammates, and a way to get in touch.
 
