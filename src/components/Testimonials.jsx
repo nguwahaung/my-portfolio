@@ -5,10 +5,11 @@ import zayarAsset from "../../public/zayar.jpeg";
 import koChawAsset from "../../public/ko-chaw.jpeg";
 import zinThantAsset from "../../public/zin-thant.jpeg";
 import thiriAsset from "../../public/thiri.jpeg";
-import { Star } from "lucide-react";
+import { ExternalLink, Star } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { Reveal, fadeUp } from "@/components/Reveal";
+import { SOCIAL_LINKS } from "@/config/site";
 import { COLORS } from "@/config/theme";
 
 const ZayarImage = zayarAsset.src;
@@ -19,7 +20,7 @@ const ThiriImage = thiriAsset.src;
 const testimonials = [
   {
     quote:
-      "I confidently recommend Charm for any frontend and UI/UX design role. Having collaborated with her for 1.5 years, I can affirm her unwavering dedication and consistent performance. She consistently delivers high-quality work, demonstrating a strong grasp of both frontend development and user experience design principles.",
+      "I confidently recommend Ngu Wah for any frontend and UI/UX design role. Having collaborated with her for 1.5 years, I can affirm her unwavering dedication and consistent performance. She consistently delivers high-quality work, demonstrating a strong grasp of both frontend development and user experience design principles.",
     name: "Zayar Zy",
     role: "Chief Operating Officer, Better HR",
     avatar: ZayarImage,
@@ -33,17 +34,18 @@ const testimonials = [
   },
   {
     quote:
-      "I had the pleasure of working with Charm on several projects at Nexlabs, including a user-friendly online shopping platform designed to enhance the customer experience. Charm is skilled at explaining design ideas clearly, both to the team and to clients. Her presentation skills made it easier for everyone to understand the design direction, which helped the project move forward smoothly. I enjoyed working with her and would be happy to collaborate again in the future.",
+      "I had the pleasure of working with Ngu Wah on several projects at Nexlabs, including a user-friendly online shopping platform designed to enhance the customer experience. Ngu Wah is skilled at explaining design ideas clearly, both to the team and to clients. Her presentation skills made it easier for everyone to understand the design direction, which helped the project move forward smoothly. What I really appreciated is that she doesn’t just complete tasks; she takes initiative, thinks critically, and always tries to improve the final result. Ngu Wah is a talented, reliable, and thoughtful designer. I enjoyed working with her and would be happy to collaborate again in the future.",
     name: "Zin Thant",
     role: "Senior Business Analyst at Block Aero Technologies",
     avatar: ZinImage,
   },
   {
     quote:
-      "I highly recommend Charm for any design-related position. She possesses a unique set of skills that make her an asset to any team. Her ability to collaborate with cross-functional teams, including developers and product managers, is unparalleled. She ensures that design consistency and feasibility are maintained throughout the project, which leads to a better end-product. Overall, I highly recommend her because she is a hardworking, dedicated, and talented individual who will undoubtedly make a positive impact on any team she joins.",
+      "Ngu Wah Aung has experience in conducting user research to identify pain points and opportunities for improvement. […] On top of that, she is also skilled in prototyping and testing designs to gather user feedback and refine the final product.",
     name: "Thiri Aung",
     role: "Thoughtworker | MBA",
     avatar: ThiriImage,
+    sourceUrl: SOCIAL_LINKS.linkedin.replace(/\/$/, "") + "/details/recommendations/",
   },
 ];
 
@@ -144,6 +146,17 @@ export function Testimonials() {
                 <p className="text-[#323744] text-sm leading-relaxed mb-6">
                   &ldquo;{t.quote}&rdquo;
                 </p>
+                {t.sourceUrl && (
+                  <a
+                    href={t.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mb-6 inline-flex w-fit items-center gap-1.5 text-sm text-primary underline underline-offset-4 hover:decoration-2"
+                  >
+                    Full recommendation on LinkedIn
+                    <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
+                  </a>
+                )}
                 <div className="flex items-center justify-between gap-4 mt-auto">
                   <div className="flex flex-1 items-center gap-3 min-w-0">
                     <Image
