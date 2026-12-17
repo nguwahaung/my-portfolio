@@ -14,8 +14,8 @@ const profile = {
   location: "Bangkok, Thailand",
   careerStartYear: 2013,
   availability: "Open to SEA & Remote roles",
-  roles: ["Product Design", "Product Ownership", "Design Handoff"],
-  domains: ["Fintech", "HR SaaS", "Education", "Multi-role Systems"],
+  roles: ["Product Design", "Product Ownership", "Design Systems"],
+  domains: ["Fintech", "B2B SaaS", "Education"],
 };
 
 export function createSite(overrides = {}, year = new Date().getFullYear()) {
