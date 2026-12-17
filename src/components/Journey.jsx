@@ -23,7 +23,7 @@ const steps = [
     icon: PaintRoller,
     title: "Prototype & Validate",
     description:
-      "I build interactive prototypes in Figma Make and use Figma MCP with Claude Code to turn selected designs into working apps for testing. I refine the experience based on feedback and usability reviews.",
+      "I prototype in Figma Make, use Figma MCP and Claude Code to build apps for usability testing, and refine designs based on feedback.",
   },
   {
     number: "04",
