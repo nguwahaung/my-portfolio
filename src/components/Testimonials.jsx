@@ -5,11 +5,10 @@ import zayarAsset from "../../public/zayar.jpeg";
 import koChawAsset from "../../public/ko-chaw.jpeg";
 import zinThantAsset from "../../public/zin-thant.jpeg";
 import thiriAsset from "../../public/thiri.jpeg";
-import { ExternalLink, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { Reveal, fadeUp } from "@/components/Reveal";
-import { SOCIAL_LINKS } from "@/config/site";
 import { COLORS } from "@/config/theme";
 
 const ZayarImage = zayarAsset.src;
@@ -45,7 +44,6 @@ const testimonials = [
     name: "Thiri Aung",
     role: "Thoughtworker | MBA",
     avatar: ThiriImage,
-    sourceUrl: SOCIAL_LINKS.linkedin.replace(/\/$/, "") + "/details/recommendations/",
   },
 ];
 
@@ -146,17 +144,6 @@ export function Testimonials() {
                 <p className="text-[#323744] text-sm leading-relaxed mb-6">
                   &ldquo;{t.quote}&rdquo;
                 </p>
-                {t.sourceUrl && (
-                  <a
-                    href={t.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mb-6 inline-flex w-fit items-center gap-1.5 text-sm text-primary underline underline-offset-4 hover:decoration-2"
-                  >
-                    Full recommendation on LinkedIn
-                    <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
-                  </a>
-                )}
                 <div className="flex items-center justify-between gap-4 mt-auto">
                   <div className="flex flex-1 items-center gap-3 min-w-0">
                     <Image

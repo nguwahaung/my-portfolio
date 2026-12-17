@@ -23,7 +23,7 @@ describe("Testimonials", () => {
     expect(screen.getByText("Thiri Aung")).toBeInTheDocument();
   });
 
-  it("renders quotes, author names, and the source for the excerpt", () => {
+  it("renders the quotes, author names, and ratings", () => {
     render(<Testimonials />);
     const cards = screen.getAllByRole("article");
     expect(cards).toHaveLength(4);
@@ -35,8 +35,5 @@ describe("Testimonials", () => {
     });
     expect(within(cards[2]).getByText(/she takes initiative, thinks critically/)).toBeInTheDocument();
     expect(within(cards[3]).getByText(/Ngu Wah Aung has experience.*Her ability to collaborate with cross-functional teams/)).toBeInTheDocument();
-    const source = within(cards[3]).getByRole("link", { name: "Full recommendation on LinkedIn" });
-    expect(source).toHaveAttribute("href", "https://www.linkedin.com/in/nguwah106/details/recommendations/");
-    expect(source).toHaveAttribute("target", "_blank");
   });
 });
