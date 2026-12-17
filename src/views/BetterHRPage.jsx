@@ -236,10 +236,9 @@ export function BetterHRPage() {
 
       <Section title="Outcome">
         <p>
-          Better HR evolved into a stable HR platform used by companies
-          across multiple countries in Southeast Asia. The system helped HR
-          teams move away from manual processes and manage core operations
-          digitally in one place.
+          Better HR has since grown to serve 1,000+ companies across nine
+          countries. The system helped HR teams move away from manual
+          processes and manage core operations digitally in one place.
         </p>
         <p>
           The modular design also allowed the product to scale by adding new
