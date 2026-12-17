@@ -31,7 +31,7 @@ export function WctPage() {
         // Original project URL if the product returns: https://www.wctpay.com/
         "https://www.youtube.com/watch?v=_7siOhUzYdM"
       }
-      liveLabel="Watch Product Walkthrough"
+      liveLabel="Watch Walkthrough"
       thumbnail={{ src: wctThumbnailAsset.src, width: 1488, height: 1050 }}
     >
       <Section title="Project Overview">

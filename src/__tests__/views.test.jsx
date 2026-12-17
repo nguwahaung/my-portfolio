@@ -24,7 +24,7 @@ describe("Case-study project links", () => {
     [BetterHRPage, "https://betterhr.com/", "Live Project"],
     [KBZBankPage, "https://selfservice.kbzbank.com/", "Live Project"],
     [UniLinksPage, "https://unilinks.co/", "Live Project"],
-    [WctPage, "https://www.youtube.com/watch?v=_7siOhUzYdM", "Watch Product Walkthrough"],
+    [WctPage, "https://www.youtube.com/watch?v=_7siOhUzYdM", "Watch Walkthrough"],
   ])("opens %s in a new tab without an opening notice", (Page, href, name) => {
     render(<Page />);
     const link = screen.getByRole("link", { name });
