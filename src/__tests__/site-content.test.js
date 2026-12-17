@@ -38,7 +38,7 @@ describe("shared site details and static documents", () => {
     const site = createSite({ nickname: "Lex", jobTitle: "Design Lead", careerStartYear: 2020 }, 2030);
     expect(site.displayName).toBe("Lex");
     expect(site.seoName).toBe(`${SITE.name} (Lex)`);
-    expect(site.tagline).toBe("Design Lead • Fintech & SaaS");
+    expect(site.tagline).toBe("Design Lead • Fintech & B2B SaaS");
     expect(site.experienceYears).toBe(10);
   });
 

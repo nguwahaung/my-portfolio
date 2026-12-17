@@ -9,7 +9,7 @@ const profile = {
   name: "Ngu Wah Aung",
   nickname: "Charm",
   jobTitle: "Senior Product Designer",
-  taglineFocus: "Fintech & SaaS",
+  taglineFocus: "Fintech & B2B SaaS",
   email: "nguwah106@gmail.com",
   location: "Bangkok, Thailand",
   careerStartYear: 2013,

@@ -13,7 +13,7 @@ describe("CaseStudyAuthor", () => {
 
   it("renders the tagline", () => {
     render(<CaseStudyAuthor />);
-    expect(screen.getByText("Senior Product Designer • Fintech & SaaS")).toBeInTheDocument();
+    expect(screen.getByText("Senior Product Designer • Fintech & B2B SaaS")).toBeInTheDocument();
   });
 
   it.each([
